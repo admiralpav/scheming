@@ -1,2 +1,3 @@
 # scheming
-Left-over code from SICP
+This is just a bunch of code I had lying around after taking the classic Structure and Interpretation of Computer Programs class.
+There is RM-simulator.scm, which is called by 4.11.scm. It's an interpreter for register machine language (RML). So is RMulator.jl, which I wrote when native scheme's performance wasn't satisfactory. The RML they're running is 4.11.rml, which is in itself a functional scheme interpreter, and the program baby-lisp.scm can be ran and verified either with native scheme or through the interpreter written in RML, which is itself interpreted by 4.11.scm or RMulator.jl.
