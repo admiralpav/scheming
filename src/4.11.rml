@@ -1,0 +1,769 @@
+(setup
+  (assign (reg global) cons (reg null) (reg null))
+  (assign (reg env) (reg global))
+  (assign (reg continue) (label setup-2))
+  (assign (reg lib-1) (reg env))
+  (assign (reg lib-2) (const +))
+  (assign (reg lib-3) cons (const +) (reg null))
+  (assign (reg lib-3) cons (const primitive) (reg lib-3))
+  (goto (label define-var!))
+setup-2
+  (assign (reg continue) (label setup-3))
+  (assign (reg lib-2) (const *))
+  (assign (reg lib-3) cons (const *) (reg null))
+  (assign (reg lib-3) cons (const primitive) (reg lib-3))
+  (goto (label define-var!))
+setup-3
+  (assign (reg continue) (label setup-4))
+  (assign (reg lib-2) (const =))
+  (assign (reg lib-3) cons (const =) (reg null))
+  (assign (reg lib-3) cons (const primitive) (reg lib-3))
+  (goto (label define-var!))
+setup-4
+  (assign (reg continue) (label setup-5))
+  (assign (reg lib-2) (const -))
+  (assign (reg lib-3) cons (const -) (reg null))
+  (assign (reg lib-3) cons (const primitive) (reg lib-3))
+  (goto (label define-var!))
+setup-5
+  (assign (reg continue) (label setup-6))
+  (assign (reg lib-2) (const print))
+  (assign (reg lib-3) cons (const print) (reg null))
+  (assign (reg lib-3) cons (const primitive) (reg lib-3))
+  (goto (label define-var!))
+setup-6
+  (assign (reg continue) (label start))
+  (goto (label main-loop))
+
+
+cons
+  (assign (reg gc-buffer) (op vector-length) (reg the-cars))
+  (assign (reg gc-temp) (op address) (reg free))
+  (assign (reg gc-buffer) (op -) (reg gc-buffer) (reg gc-temp))
+  (test (op <) (reg gc-buffer) (reg gc-margin))
+    (branch (label collect-rubbish))
+  (goto (label cons-2)) ; so we only check to expand if gc was just run
+cons-1
+  (assign (reg gc-buffer) (op vector-length) (reg the-cars))
+  (assign (reg gc-buffer) (op *) (reg gc-buffer) (const 0.9)) ; Downloads more RAM iff more than 90% of usable memory
+  (assign (reg gc-buffer) (op -) (reg gc-buffer) (reg gc-margin)) ; is not rubbish.
+  (assign (reg gc-temp) (op address) (reg free))
+  (test (op <) (reg gc-buffer) (reg gc-temp))
+    (branch (label oh-no-we-ran-out-of-ram))
+cons-2
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg p-1))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg p-2))
+  (assign (reg p-val) (reg free))
+  (assign (reg free) (op increment-pointer) (reg free))
+  (goto (reg p-cont))
+
+
+
+collect-rubbish ; Pack the rubbish, collect it, and then unpack it
+  (assign (reg gc-buffer) (op address) (reg free))
+  ;(perform (op print) (label collecting) (label rubbish))
+  (assign (reg gc-root) (reg free))
+  ; we will pack a b c p-1 p-2 p-val the-stack global lib-1 lib-2 lib-3 lib-val exp env val program proc argl unev temp
+  
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg a))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+  
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg b))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg c))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg p-1))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg p-2))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg p-val))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg the-stack))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg global))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg lib-1))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+  
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg lib-2))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg lib-3))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg lib-val))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg exp))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg env))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg val))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg program))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg proc))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg argl))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg unev))
+  (assign (reg gc-temp) (op increment-pointer) (reg free))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg gc-temp))
+  (assign (reg free) (reg gc-temp))
+  
+  (perform (op vector-set!) (reg the-cars) (reg free) (reg temp))
+  (perform (op vector-set!) (reg the-cdrs) (reg free) (reg null))
+  ; OK We're all packed. Now we can leave on our road trip to the dump
+
+  (assign (reg free) (op make-pointer) (const 0))
+  (assign (reg gc-scan) (reg free))
+
+  ; Copy over the GC root
+  (assign (reg gc-temp) (op vector-ref) (reg the-cars) (reg gc-root))
+  (perform (op vector-set!) (reg new-cars) (reg free) (reg gc-temp))
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-root))
+  (perform (op vector-set!) (reg new-cdrs) (reg free) (reg gc-temp))
+
+  (assign (reg free) (op increment-pointer) (reg free))
+
+  ;(perform (op apply-primitive) (const print) (reg gc-root) (reg the-cars) (reg the-cdrs))
+  ;(goto (label end))
+
+  ; Now, until gc-scan is equal to free, for each of the car and cdr of gc-scan in new memory,
+  ; Check if pointer
+  ; If it is, look at where it points in old memory
+  ; If that thing's car is BH, goto step 2
+  ; move the thing being pointed to to new memory
+  ; break it's heart and set up a forwarding address
+  ; increment free
+  ; step 2
+  ; replace the thing in new memory with the cdr of
+  ; the pointer in old memory
+  ; then increment gc-scan
+  collect-rubbish-loop
+    (test (op equal?) (reg gc-scan) (reg free))
+      (branch (label rubbish-collected)) ; If we're done
+
+    (assign (reg gc-temp) (op vector-ref) (reg new-cars) (reg gc-scan)) ; Get the car of gc-scan
+
+    (test (op pointer?) (reg gc-temp))
+      (branch (label collect-rubbish-follow-car)) ; Follow the car
+
+    (goto (label collect-rubbish-car-done)) ; Else, car is done and procede to cdr
+
+    collect-rubbish-follow-car
+      (assign (reg gc-temp) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+      (test (op equal?) (reg gc-temp) (reg BH))
+        (branch (label collect-rubbish-car-heartbroken)) ; if heartbroken, no need to break it again
+
+      (perform (op vector-set!) (reg new-cars) (reg free) (reg gc-temp)) ; Copy the pair into new memory
+      (assign (reg gc-temp) (op vector-ref) (reg new-cars) (reg gc-scan))
+      (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+      (perform (op vector-set!) (reg new-cdrs) (reg free) (reg gc-temp))
+
+      (assign (reg gc-temp) (op vector-ref) (reg new-cars) (reg gc-scan))
+      (perform (op vector-set!) (reg the-cars) (reg gc-temp) (reg BH)) ; Break its heart
+      (perform (op vector-set!) (reg the-cdrs) (reg gc-temp) (reg free)) 
+
+      (assign (reg free) (op increment-pointer) (reg free)) ; Delay the inevitable
+
+    collect-rubbish-car-heartbroken
+      (assign (reg gc-temp) (op vector-ref) (reg new-cars) (reg gc-scan))
+      (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+      (perform (op vector-set!) (reg new-cars) (reg gc-scan) (reg gc-temp))
+    collect-rubbish-car-done
+
+    (assign (reg gc-temp) (op vector-ref) (reg new-cdrs) (reg gc-scan)) ; Get the cdr of gc-scan
+
+    (test (op pointer?) (reg gc-temp))
+      (branch (label collect-rubbish-follow-cdr)) ; Follow the cdr
+
+    (goto (label collect-rubbish-cdr-done)) ; Else, cdr is done and procede to cdr
+
+    collect-rubbish-follow-cdr
+      (assign (reg gc-temp) (op vector-ref) (reg new-cdrs) (reg gc-scan))
+      (assign (reg gc-temp) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+      ;(perform (op print) (reg new-cars) (reg new-cdrs))
+      
+      (test (op equal?) (reg gc-temp) (reg BH))
+        (branch (label collect-rubbish-cdr-heartbroken)) ; if heartbroken, no need to break it again
+
+      (perform (op vector-set!) (reg new-cars) (reg free) (reg gc-temp)) ; Copy the pair into new memory
+      (assign (reg gc-temp) (op vector-ref) (reg new-cdrs) (reg gc-scan))
+      (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+      (perform (op vector-set!) (reg new-cdrs) (reg free) (reg gc-temp))
+
+      (assign (reg gc-temp) (op vector-ref) (reg new-cdrs) (reg gc-scan))
+      (perform (op vector-set!) (reg the-cars) (reg gc-temp) (reg BH)) ; Break its heart
+      (perform (op vector-set!) (reg the-cdrs) (reg gc-temp) (reg free)) 
+
+      (assign (reg free) (op increment-pointer) (reg free)) ; Delay the inevitable
+
+    collect-rubbish-cdr-heartbroken
+      (assign (reg gc-temp) (op vector-ref) (reg new-cdrs) (reg gc-scan))
+      (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+      (perform (op vector-set!) (reg new-cdrs) (reg gc-scan) (reg gc-temp))
+    collect-rubbish-cdr-done
+    (assign (reg gc-scan) (op increment-pointer) (reg gc-scan))
+    (goto (label collect-rubbish-loop))
+  
+rubbish-collected
+  ;(perform (op print) (const "rubbish collected"))
+  ;(perform (op print) (reg the-cars) (reg the-cdrs) (reg new-cars) (reg new-cdrs))
+  (assign (reg gc-temp) (reg the-cars))
+  (assign (reg the-cars) (reg new-cars))
+  (assign (reg new-cars) (reg gc-temp))
+  (assign (reg gc-temp) (reg the-cdrs))
+  (assign (reg the-cdrs) (reg new-cdrs))
+  (assign (reg new-cdrs) (reg gc-temp))
+  ;(perform (op print) (reg new-cars) (reg new-cdrs) (reg the-cars) (reg the-cdrs))
+  ; Unpack a b c p-1 p-2 p-val the-stack global lib-1 lib-2 lib-3 lib-val exp env val program proc argl unev temp
+  (assign (reg gc-temp) (op make-pointer) (const 0))
+  (assign (reg a) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg b) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg c) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg p-1) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg p-2) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg p-val) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg the-stack) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg global) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg lib-1) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg lib-2) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg lib-3) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg lib-val) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg exp) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg env) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg val) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg program) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg proc) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg argl) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg unev) (op vector-ref) (reg the-cars) (reg gc-temp))
+
+  (assign (reg gc-temp) (op vector-ref) (reg the-cdrs) (reg gc-temp))
+  (assign (reg temp) (op vector-ref) (reg the-cars) (reg gc-temp))
+  (assign (reg gc-temp) (op address) (reg free))
+  (assign (reg gc-temp) (op -) (reg gc-buffer) (reg gc-temp))
+  (perform (op print) (const "[GC] emptied") (reg gc-temp) (const "memory spaces"))
+  (goto (label cons-1))
+
+
+
+
+oh-no-we-ran-out-of-ram
+  ;(goto (label cons-2))
+  (perform (op print) (label you) (label ran) (label out) (label of) (label ram) (label and) (label now) (label you) (label are) (label sad) (label and) (label your) (label computer) (label is) (label full) (label of) (label rubbish)) ; or just grow the vector lol
+  ;(goto (label end)) ; Haha no more ram for you
+  (assign (reg gc-temp) (op vector-length) (reg the-cars))
+  (assign (reg gc-temp) (op *) (reg gc-temp) (const 2))
+  (assign (reg the-cars) (op vector-grow) (reg the-cars) (reg gc-temp))
+  (assign (reg new-cars) (op vector-grow) (reg new-cars) (reg gc-temp))
+  (assign (reg new-cdrs) (op vector-grow) (reg new-cdrs) (reg gc-temp))
+  (assign (reg the-cdrs) (op vector-grow) (reg the-cdrs) (reg gc-temp))
+  (perform (op print) (label you) (label downloaded) (label more) (label RAM))
+  (goto (label cons-2))
+
+; --- DEFUNCT ---
+
+;car
+;  (assign (reg p-val) (op vector-ref) (reg the-cars) (reg p-1))
+;  (goto (reg p-cont))
+
+
+;cdr
+;  (assign (reg p-val) (op vector-ref) (reg the-cdrs) (reg p-1))
+;  (goto (reg p-cont))
+
+
+;push
+;  (assign (reg p-1) (reg stack-io))
+;  (assign (reg p-2) (reg the-stack))
+;  (assign (reg p-cont) (label push-1))
+;  (goto (label cons))
+;push-1
+;  (assign (reg the-stack) (reg p-val))
+;  (goto (reg stack-cont))
+
+ ; These actually don't get used because push and pop are done with sugar
+
+;pop
+;  (assign (reg p-1) (reg the-stack))
+;  (assign (reg p-cont) (label pop-1))
+;  (goto (label car))
+;pop-1
+;  (assign (reg stack-io) (reg p-val))
+;  (assign (reg p-cont) (label pop-2))
+;  (goto (label cdr))
+;pop-2
+;  (assign (reg the-stack) (reg p-val))
+;  (goto (reg stack-cont))
+
+; --- REAL CODE ---
+
+;length
+;  (push (reg a)) ; no side effects allowed
+;  (assign (reg b) (const 0))
+;length-loop
+;  (test (op null?) (reg a))
+;    (branch (label length-loop-end))
+;  (assign (reg a) cdr (reg a))
+;  (assign (reg b) (op incr) (reg b))
+;  (goto (label length-loop))
+;length-loop-end
+;  (pop (reg a))
+;  (goto (reg continue))
+
+
+;copy
+;  (push (reg a))
+;  (push (reg temp))
+;  (assign (reg temp) (const 0))
+;copy-1
+;  (test (op null?) (reg a))
+;    (branch (label copy-2))
+;  (assign (reg temp) (op incr) (reg temp))
+;  (assign (reg b) car (reg a))
+;  (push (reg b)) ; at this point in the code, we can use b as a temp
+;  (assign (reg a) cdr (reg a))
+;  (goto (label copy-1))
+;copy-2
+;  (assign (reg b) (op make-null))
+;copy-3
+;  (test (op equal?) (reg temp) (const 0))
+;    (branch (label copy-4))
+;  (pop (reg a))
+;  (assign (reg b) cons (reg a) (reg b))
+;  (assign (reg temp) (op -) (reg temp) (const 1))
+;  (goto (label copy-3))
+;copy-4
+;  (pop (reg temp))
+;  (pop (reg a))
+;  (goto (reg continue))
+
+;print-list ; prints the list in a
+;  (push (reg a))
+;  (push (reg b)) ; remove side effects
+;print-list-1
+;  (test (op null?) (reg a))
+;    (branch (label print-list-2))
+;  (assign (reg b) car (reg a))
+;  (perform (op display) (reg b))
+;  (perform (op display) (const " "))
+;  (assign (reg a) cdr (reg a))
+;  (goto (label print-list-1))
+;print-list-2
+;  (perform (op newline))
+;  (pop (reg b))
+;  (pop (reg a))
+;  (goto (reg continue))
+
+reverse ; reverses argl. It's only used in one place so I don't need to generalize it
+  (push (reg temp))
+  (push (reg a))
+  (assign (reg temp) (reg argl))
+  (assign (reg argl) (reg null))
+reverse-1
+  (test (op null?) (reg temp))
+    (branch (label reverse-2))
+  (assign (reg a) car (reg temp))
+  (assign (reg argl) cons (reg a) (reg argl))
+  (assign (reg temp) cdr (reg temp))
+  (goto (label reverse-1))
+reverse-2
+  (pop (reg a))
+  (pop (reg temp))
+  (goto (label apply))
+  
+
+;----------------------------------the code-----------------------------------
+
+; inputs: lib-1: frame
+;         lib-2: symbol
+; output: lib-val: pointer to binding, null if not found
+; when finished gotos the continue register
+find-binding-in-frame
+  (push (reg lib-1))
+  (push (reg temp))
+  (assign (reg lib-val) (reg null))
+find-binding-in-frame-1
+  (test (op null?) (reg lib-1))
+    (branch (label find-binding-in-frame-3))
+  (assign (reg temp) caar (reg lib-1))
+  (test (op eq?) (reg lib-2) (reg temp))
+    (branch (label find-binding-in-frame-2))
+  (assign (reg lib-1) cdr (reg lib-1))
+  (goto (label find-binding-in-frame-1))
+find-binding-in-frame-2
+  (assign (reg lib-val) car (reg lib-1))
+find-binding-in-frame-3
+  (pop (reg temp))
+  (pop (reg lib-1))
+  (goto (reg continue))
+
+; inputs: lib-1: env
+;         lib-2: var symbol
+; output: lib-val: pointer to binding, null if not found
+; when finished gotos the continue register
+find-binding-in-env
+  (push (reg lib-1)) ; haha no side effects today!
+  (push (reg continue))
+find-binding-in-env-1
+  (test (op null?) (reg lib-1))
+    (branch (label find-binding-in-env-3))
+  (push (reg lib-1))
+  (assign (reg lib-1) car (reg lib-1))
+  (assign (reg continue) (label find-binding-in-env-2))
+  (goto (label find-binding-in-frame))
+find-binding-in-env-2
+  (pop (reg lib-1))
+  (assign (reg lib-1) cdr (reg lib-1))
+  (test (op null?) (reg lib-val))
+    (branch (label find-binding-in-env-1))
+find-binding-in-env-3
+  (pop (reg continue))
+  (pop (reg lib-1))
+  (goto (reg continue))
+
+lookup-value
+  (push (reg continue))
+  (assign (reg continue) (label lookup-value-2))
+  (goto (label find-binding-in-env))
+lookup-value-2
+  (test (op null?) (reg lib-val))
+    (perform (op error) (const symbol) (reg lib-2) (const not) (const found) (const in) (const lisp-2) (const variable) (const lookup))
+  (assign (reg lib-val) cdr (reg lib-val))
+  (pop (reg continue))
+  (goto (reg continue))
+
+define-var!
+  (push (reg continue))
+  (push (reg lib-val))
+  (push (reg temp))
+  (push (reg lib-1))
+  (assign (reg lib-1) car (reg lib-1))
+  (assign (reg continue) (label define-var-2))
+  (goto (label find-binding-in-frame))
+define-var-2
+  (pop (reg lib-1))
+  (test (op pointer?) (reg lib-val))
+    (branch (label define-var-3))
+  (goto (label define-var-4))
+define-var-3
+  (perform (op vector-set!) (reg the-cdrs) (reg lib-val) (reg lib-3))
+  (goto (label define-var-5))
+define-var-4
+  (assign (reg temp) car (reg lib-1))
+  (assign (reg gc-temp) cons (reg lib-2) (reg lib-3)) ; we can just use gc-temp as another temp
+  (assign (reg temp) cons (reg gc-temp) (reg temp))
+  (perform (op vector-set!) (reg the-cars) (reg lib-1) (reg temp))
+define-var-5
+  (pop (reg temp))
+  (pop (reg lib-val))
+  (pop (reg continue))
+  (goto (reg continue))
+
+; inputs: lib-1 the old environment
+;         lib-2 variable list
+;         lib-3 values list
+; output: lib-val has the new environment
+; when finished gotos the continue register
+extend-environment
+  (push (reg continue))
+  (push (reg temp))
+  (push (reg temp-2))
+  (push (reg lib-2))
+  (push (reg lib-3))
+  (assign (reg temp) (reg lib-2))
+  (assign (reg temp-2) (reg lib-3))
+  (assign (reg lib-1) cons (reg null) (reg lib-1))
+extend-environment-2
+  (test (op null?) (reg temp))
+    (goto (label extend-environment-3))
+  (assign (reg lib-2) car (reg temp))
+  (assign (reg lib-3) car (reg temp-2))
+  (assign (reg temp) cdr (reg temp))
+  (assign (reg temp-2) cdr (reg temp-2))
+  (assign (reg continue) (label extend-environment-2))
+  (goto (label define-var!))
+extend-environment-3
+  (pop (reg lib-3))
+  (pop (reg lib-2))
+  (pop (reg temp-2))
+  (pop (reg temp))
+  (pop (reg continue))
+  (assign (reg lib-val) (reg lib-1))
+  (goto (reg continue))
+
+eval-number
+  (assign (reg val) (reg exp))
+  (goto (reg continue))
+
+eval-variable
+  (push (reg continue))
+  (push (reg lib-1))
+  (push (reg lib-2))
+  (assign (reg continue) (label eval-variable-1))
+  (assign (reg lib-1) (reg env))
+  (assign (reg lib-2) (reg exp))
+  (goto (label lookup-value))
+eval-variable-1
+  (assign (reg val) (reg lib-val))
+  (pop (reg lib-2))
+  (pop (reg lib-1))
+  (pop (reg continue))
+  (goto (reg continue))
+
+eval-define
+  (push (reg exp))
+  (push (reg continue))
+  (assign (reg lib-1) (reg env))
+  (assign (reg lib-2) cadr (reg exp)) ; lib-2 might be endangered
+  (assign (reg continue) (label eval-define-1))
+  (assign (reg exp) caddr (reg exp))
+  (push (reg lib-1))
+  (push (reg lib-2))
+  (goto (label eval))
+eval-define-1
+  (pop (reg lib-2))
+  (pop (reg lib-1))
+  (assign (reg lib-3) (reg val))
+  (assign (reg continue) (label eval-define-2))
+  (goto (label define-var!))
+eval-define-2
+  (pop (reg continue))
+  (pop (reg exp))
+  (goto (reg continue))
+
+eval-apply-args
+  ;(print (const "eval-apply-args") (reg exp))
+  (assign (reg unev) cdr (reg exp))
+  (push (reg continue))
+  (push (reg exp))
+  (push (reg unev))
+  (push (reg proc))
+  (assign (reg exp) car (reg exp))
+  (assign (reg continue) (label eval-apply-args-1))
+  (goto (label eval)) ; we only need to preserve continue and exp (and do env here instead of in apply)
+eval-apply-args-1 ; immediately pop
+  (pop (reg proc))
+  (pop (reg unev))
+  (pop (reg exp))
+  (pop (reg continue))
+  (assign (reg proc) (reg val))
+  (assign (reg argl) (reg null))
+eval-apply-args-2
+  (test (op null?) (reg unev))
+    (branch (label reverse))
+  (assign (reg exp) car (reg unev))
+  (assign (reg unev) cdr (reg unev))
+  (push (reg continue))
+  (push (reg unev))
+  (push (reg argl))
+  (push (reg proc))
+  (assign (reg continue) (label eval-apply-args-3))
+  (goto (label eval))
+eval-apply-args-3
+  (pop (reg proc))
+  (pop (reg argl))
+  (pop (reg unev))
+  (pop (reg continue))
+  (assign (reg argl) cons (reg val) (reg argl))
+  (goto (label eval-apply-args-2))
+
+
+
+
+
+apply
+  ;(print (const apply) (reg proc) (reg argl))
+  ;(push (reg temp))
+  (assign (reg temp) car (reg proc))
+  (test (op eq?) (reg temp) (const primitive))
+    (goto (label apply-primitive))
+  (goto (label apply-compound))
+apply-primitive
+  (assign (reg temp) cadr (reg proc))
+  (assign (reg val) (op apply-primitive) (reg temp) (reg argl) (reg the-cars) (reg the-cdrs))
+  (goto (label apply-done))
+apply-compound
+  (push (reg continue))
+  (assign (reg continue) (label apply-compound-2))
+  (assign (reg lib-1) cadddr (reg proc))
+  (assign (reg lib-2) cadr (reg proc))
+  (assign (reg lib-3) (reg argl))
+  (goto (label extend-environment))
+apply-compound-2
+  (pop (reg continue))
+
+  (push (reg unev))
+  (assign (reg env) (reg lib-val))
+  (assign (reg unev) caddr (reg proc))
+apply-compound-3
+  (assign (reg exp) car (reg unev))
+  (assign (reg unev) cdr (reg unev))
+  (test (op null?) (reg unev))
+    (branch (label apply-compound-5))
+  (push (reg continue))
+  (push (reg unev))
+  (assign (reg continue) (label apply-compound-4))
+  (goto (label eval))
+apply-compound-4
+  (pop (reg unev))
+  (pop (reg continue))
+  (goto (label apply-compound-3))
+apply-compound-5
+  (pop (reg unev))
+  (goto (label eval))
+apply-done
+  (goto (reg continue))
+
+eval-lambda
+  (push (reg temp))
+  (assign (reg val) cons (reg env) (reg null))
+  (assign (reg temp) cddr (reg exp))
+  (assign (reg val) cons (reg temp) (reg val))
+  (assign (reg temp) cadr (reg exp))
+  (assign (reg val) cons (reg temp) (reg val))
+  (assign (reg val) cons (const procedure) (reg val))
+  (pop (reg temp))
+  (goto (reg continue))
+
+eval-if
+  (push (reg continue))
+  (push (reg exp))
+  (assign (reg exp) cadr (reg exp))
+  (assign (reg continue) (label eval-if-1))
+  (goto (label eval))
+eval-if-1
+  (pop (reg exp))
+  (pop (reg continue))
+  (test (op eq?) (reg val) (const false-object))
+    (branch (label eval-if-false))
+  (assign (reg exp) caddr (reg exp))
+  (goto (label eval))
+eval-if-false
+  (assign (reg exp) cadddr (reg exp))
+  (goto (label eval))
+
+eval
+  ;(print (const eval) (reg exp))
+  (test (op number?) (reg exp))
+    (branch (label eval-number))
+  (test (op symbol?) (reg exp))
+    (branch (label eval-variable))
+  (assign (reg temp) car (reg exp))
+  (test (op eq?) (reg temp) (const define))
+    (branch (label eval-define))
+  (test (op eq?) (reg temp) (const lambda))
+    (branch (label eval-lambda))
+  (test (op eq?) (reg temp) (const if))
+    (branch (label eval-if))
+  (goto (label eval-apply-args))
+
+
+main-loop
+  (test (op null?) (reg program))
+    (branch (reg continue))
+  (assign (reg env) (reg global))
+  (assign (reg exp) car (reg program))
+  (assign (reg program) cdr (reg program))
+  (push (reg continue))
+  (assign (reg continue) (label main-loop-2))
+  (goto (label eval))
+main-loop-2
+  (pop (reg continue))
+  (goto (label main-loop))
+
+
+start ; this label is reached after the program has executed, for debugging purposes and stuff
+  (assign (reg p-cont) (label end))
+  ;(goto (label collect-rubbish))
+end
+  (perform (op print) (reg val))
+)
